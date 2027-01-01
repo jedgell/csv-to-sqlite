@@ -49,17 +49,26 @@ Grab your PDO connection:
 
 Query it 'til you drop!
 
+## Column types
+
+All CSV columns default to TEXT. Set `column_types` in the options for each
+file, using the final column names after header overrides and normalization:
+
+    $configuration['files']['/full/path/to/Cars.csv'] = array(
+      'column_types' => array(
+        'cylinders' => 'INTEGER',
+        'zero_to_sixty' => 'REAL',
+      ),
+    );
+
+Supported types are TEXT, INTEGER, REAL, NUMERIC and BLOB (case insensitive).
+Unknown columns and unsupported types are rejected. SQLite applies type
+affinity on insert. Leave identifiers such as postal codes as TEXT to retain
+leading zeros.
+
 ## Quirks
 
-1. At the moment, in order for non-text comparisons to work, you should 
-use SQLite's CAST() function. All data is stored as TEXT until 
-[this issue][issue4] is resolved. Use the [CAST expressions][cast] to do proper 
-evaluations in your SQL statements:
-
-    $sql = 'SELECT * FROM cars_csv WHERE CAST(zero_to_sixty AS INTEGER) < 9';
-    $result = $db->query($sql);
-
-2. Upon completing the processing of each file, the script will output the 
+Upon completing the processing of each file, the script will output the
 processed file in a subdirectory of the directory in which the original file
 is found. For example, given an original file at `/home/myuser/Docs/file.csv`,
 upon completion of processing, the output file (which is the actual file used
@@ -67,8 +76,6 @@ to do the import) will be located at `/home/myuser/Docs/processed/file.csv`.
 
 
 
-[cast]:http://www.sqlite.org/lang_expr.html#castexpr
 [domem]:https://www.drupal.org/node/207036
 [example1]:./examples/simple.php
-[issue4]:https://github.com/jedgell/csv-to-sqlite/issues/4
 [issue6]:https://github.com/jedgell/csv-to-sqlite/issues/6
