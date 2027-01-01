@@ -28,7 +28,7 @@ class File {
           throw new Exception(502, array(dirname($file_name), get_current_user()));
         }
         foreach ($file_options as $option => $value) {
-          if (empty($value)) {
+          if (empty($value) && $option !== 'column_types') {
             throw new Exception(104, array($option, 'NULL'));
           }
           $file_contents = file_get_contents($file_name);
@@ -203,6 +203,22 @@ class File {
     array_walk($file_headers, function (&$value, $key) {
       $value = strtolower(preg_replace('/[^\w\d\[\]]+/ui', '_', str_replace('"', '', trim($value))));
     });
+    if (array_key_exists('column_types', $this->configuration[$file_name])) {
+      $types = $this->configuration[$file_name]['column_types'];
+      if (!is_array($types)) {
+        throw new Exception(104, array('column_types', 'expected an array'));
+      }
+      $allowed = array('TEXT', 'INTEGER', 'REAL', 'NUMERIC', 'BLOB');
+      foreach ($types as $column => $type) {
+        if (!in_array($column, $file_headers, TRUE)) {
+          throw new Exception(104, array('column_types: unknown column', $column));
+        }
+        if (!is_string($type) || !in_array(strtoupper($type), $allowed, TRUE)) {
+          throw new Exception(104, array('column_types: ' . $column, 'unsupported type'));
+        }
+        $this->configuration[$file_name]['column_types'][$column] = strtoupper($type);
+      }
+    }
     $this->configuration[$file_name]['headers'] = $file_headers;
     $file_headers = join($this->configuration[$file_name]['delimeter'], $file_headers);
     array_unshift($file_contents, $file_headers);

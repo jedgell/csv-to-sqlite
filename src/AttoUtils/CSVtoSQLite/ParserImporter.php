@@ -73,15 +73,19 @@ class ParserImporter {
   }
 
   function createTables() {
-    // @todo: need to allow for column type overrides.
     $count_of_files = count($this->files);
     for ($i = 0; $i < $count_of_files; $i++) {
       $file_configuration = $this->files[$i];
+      $columns = array();
+      foreach ($file_configuration->headers as $header) {
+        $type = isset($file_configuration->column_types[$header]) ? $file_configuration->column_types[$header] : 'TEXT';
+        $columns[] = $header . ' ' . $type;
+      }
       $statements = array();
       $statements[] = "DROP TABLE IF EXISTS " . $file_configuration->table_name;
       $statements[] = "CREATE TABLE " . $file_configuration->table_name . "(
         id INTEGER PRIMARY KEY,
-        " . implode(" TEXT,\r\n", $file_configuration->headers) . " TEXT)";
+        " . implode(",\r\n", $columns) . ")";
       foreach ($statements as $statement) {
         $this->sqlite->database->exec($statement);
       }
@@ -105,10 +109,8 @@ class ParserImporter {
       foreach ($file_contents as $line) {
         $line = addslashes($line);
         $line = str_getcsv($line, $file_configuration->delimeter, $file_configuration->escape . $file_configuration->enclosure);
-        $i = 0;
-        foreach ($line as $line_item) {
-          $statement->bindValue($placeholders[$i], $line_item);
-          $i++;
+        foreach ($line as $column => $line_item) {
+          $statement->bindValue($placeholders[$column], $line_item);
         }
         $statement->execute();
       }
